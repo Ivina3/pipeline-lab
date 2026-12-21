@@ -97,3 +97,47 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  smoke:
+    needs: docker
+    runs-on: ubuntu-latest
+    steps:
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull, run, check health and version
+        run: |
+          set -eu
+          image="ghcr.io/ivina3/pipeline-lab"
+          tag="sha-${GITHUB_SHA}"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            expect="${GITHUB_REF_NAME#v}"
+          else
+            expect="${GITHUB_SHA}"
+          fi
+          docker pull "${image}:${tag}"
+          docker rm -f smoke-app >/dev/null 2>&1 || true
+          docker run -d --name smoke-app -p 8000:8000 "${image}:${tag}"
+          ok=0
+          health=""
+          for _ in $(seq 1 15); do
+            if health="$(curl -sf http://localhost:8000/health)"; then
+              echo "${health}"
+              ok=1
+              break
+            fi
+            sleep 2
+          done
+          test "${ok}" = "1"
+          echo "${health}" | grep -F '{"status":"ok"}'
+          index="$(curl -sf http://localhost:8000/)"
+          echo "${index}"
+          echo "${index}" | grep -F "${expect}"
+
+      - name: Remove smoke container
+        if: always()
+        run: docker rm -f smoke-app
