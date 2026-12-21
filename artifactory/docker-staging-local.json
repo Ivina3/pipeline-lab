@@ -1,0 +1,6 @@
+{
+  "key": "docker-staging-local",
+  "rclass": "local",
+  "packageType": "docker",
+  "description": "Промежуточный репозиторий: сюда кладём образ после проверки."
+}

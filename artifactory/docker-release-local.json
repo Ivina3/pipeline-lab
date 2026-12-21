@@ -1,0 +1,6 @@
+{
+  "key": "docker-release-local",
+  "rclass": "local",
+  "packageType": "docker",
+  "description": "Релизный репозиторий: деплой ходит только сюда."
+}

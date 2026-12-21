@@ -1,0 +1,7 @@
+{
+  "key": "docker",
+  "rclass": "virtual",
+  "packageType": "docker",
+  "repositories": ["docker-ghcr"],
+  "description": "Единая точка входа: localhost:8081/docker/ivina3/pipeline-lab"
+}

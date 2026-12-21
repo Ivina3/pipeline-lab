@@ -1,0 +1,7 @@
+{
+  "key": "docker-ghcr",
+  "rclass": "remote",
+  "packageType": "docker",
+  "url": "https://ghcr.io",
+  "description": "Кэш образов из GHCR. Логин и токен задаются в UI, в git не кладутся."
+}
