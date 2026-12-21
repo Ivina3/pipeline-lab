@@ -6,7 +6,7 @@ pipeline {
 
     environment {
         // ВПИШИТЕ своё: логин GitHub и имя репозитория (строчными!)
-        IMAGE = "ghcr.io/<ВПИШИТЕ логин>/pipeline-lab"
+        IMAGE = "ghcr.io/ivina3/pipeline-lab"
     }
 
     stages {
