@@ -3,6 +3,8 @@ name: ci
 on:
   push:
     branches: [main]
+    tags:
+      - "v*"
 
 permissions:
   contents: read
@@ -33,8 +35,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: App version
+        id: ver
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          fi
 
       - uses: docker/setup-buildx-action@v3
+
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/ivina3/pipeline-lab
+          tags: |
+            type=sha,format=long
+            type=semver,pattern={{version}}
+            type=raw,value=latest,enable={{is_default_branch}}
 
       - name: Build image
         uses: docker/build-push-action@v6
@@ -43,15 +66,15 @@ jobs:
           push: false
           load: true
           provenance: false
-          build-args: APP_VERSION=${{ github.sha }}
-          tags: ghcr.io/ivina3/pipeline-lab:${{ github.sha }}
+          build-args: APP_VERSION=${{ steps.ver.outputs.version }}
+          tags: ${{ steps.meta.outputs.tags }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Scan image with Trivy
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: ghcr.io/ivina3/pipeline-lab:${{ github.sha }}
+          image-ref: ghcr.io/ivina3/pipeline-lab:sha-${{ github.sha }}
           severity: CRITICAL
           exit-code: "1"
 
@@ -68,9 +91,7 @@ jobs:
           context: app
           push: true
           provenance: false
-          build-args: APP_VERSION=${{ github.sha }}
-          tags: |
-            ghcr.io/ivina3/pipeline-lab:${{ github.sha }}
-            ghcr.io/ivina3/pipeline-lab:latest
+          build-args: APP_VERSION=${{ steps.ver.outputs.version }}
+          tags: ${{ steps.meta.outputs.tags }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
